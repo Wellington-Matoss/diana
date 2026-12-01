@@ -40,6 +40,7 @@ Toda parada deste passo e o caso 0 de `../task-comum/regras.md`, com a linha de 
 - Sem argumento: resolva a task ativa como no Build.
 - A nota precisa ter `estagio: build` concluido. Senao, pare: o Build nao terminou.
 - A branch atual precisa ser a registrada na Execucao. Se nao for e der para trocar sem perder nada (sem mudanca fora de commit), troque. Senao, pare.
+- `git status` limpo: nada fora dos commits da task. Senao, pare. Nao se aplica ao repositorio sem PR, onde o diff do Verify e o das mudancas fora de commit (passo 1.2).
 - Crie a lista de tarefas com os passos 1 a 6.
 
 ## 1. Preparar
