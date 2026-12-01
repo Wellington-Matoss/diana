@@ -109,12 +109,12 @@ Leia `referencias/vocabulario.md`.
 
 - **No maximo 7 etapas de trabalho.** Se precisar de mais, a task e grande demais: volte ao `/task-plan` e divida em epico.
 - Ordem:
-  1. remocao de codigo morto e refatoracao previa ("torne a mudanca facil, depois faca a mudanca facil"). No fix: a refatoracao previa (se houver, com a suite verde), depois o teste de reproducao (vermelho de proposito), depois a correcao. Na refatoracao, a etapa 1 e a trava (tabela do passo 5);
+  1. remocao de codigo morto e refatoracao previa ("torne a mudanca facil, depois faca a mudanca facil"). No fix: a refatoracao previa (se houver, com os testes verdes), depois o teste de reproducao (vermelho de proposito), depois a correcao. Na refatoracao, a etapa 1 e a trava (tabela do passo 5);
   2. a parte de maior risco ou incerteza;
   3. o resto.
 - Cada etapa diz: **o que muda**, **onde** (modulos), **qual teste fica verde** ao fim dela.
 - **Changelog:** se o tipo da mudanca entra no changelog do projeto (contexto do projeto), a ultima etapa e o bullet, sem teste: uma linha para o usuario final, no formato do projeto, commit `docs(changelog): <assunto>`. A etapa diz: conferencia no Verify.
-- Cada etapa termina com a suite verde (excecao: o commit do teste de reproducao no fix, ver "Por tipo" do /task-build). Teste, lint e build nao sao etapas separadas: fazem parte de cada etapa.
+- Cada etapa termina com os testes da etapa e dos modulos tocados verdes (excecao: o commit do teste de reproducao no fix, ver "Por tipo" do /task-build). Teste, lint e build nao sao etapas separadas: fazem parte de cada etapa.
 - Etapa bem escrita e uma instrucao clara para o subagente do Build.
 
 ## 7. Escrever e aprovar
