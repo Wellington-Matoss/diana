@@ -82,7 +82,7 @@ Sem changelog no projeto: `skip: projeto sem changelog`.
 ## 5. Abrir o PR
 
 1. **Titulo:** `tipo(escopo): assunto` (`referencias/commits.md`). No merge com squash, o titulo vira a mensagem do commit na base.
-2. **Corpo:** `templates/pr.md`, com o conteudo do Verify (resumo do diff, evidencia, Atencao, sugestoes) e do Build (desvios). Ate ~40 linhas. Secao vazia sai, exceto "Atencao", que mostra "Nada." quando vazia.
+2. **Corpo:** `templates/pr.md`, com o conteudo do Verify (resumo do diff, evidencia, Atencao, sugestoes) e do Build (desvios). Ate ~40 linhas. Secao vazia sai, exceto "Atencao", que mostra "Nada." quando vazia. Se um item do Contrato tira ou muda um campo com consumidor listado, a mudanca quebra compatibilidade e a descricao leva a linha `BREAKING CHANGE` (`referencias/commits.md`).
 3. Abra **pronto para revisao** (nao rascunho), para a base do projeto: `gh pr create --base <base> --head <branch> --title "<titulo>" --body-file <arquivo>`. Se a branch ja tem PR aberto (Ship retomado), nao abra outro: atualize o titulo e o corpo dele (`gh pr edit`).
 4. Dois repositorios: abra os dois PRs e coloque o link de um no outro.
 5. **Nao faca merge.**
