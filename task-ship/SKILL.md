@@ -71,7 +71,7 @@ Toda parada deste passo e o caso 0 de `../task-comum/regras.md`, com a linha de 
 
 ## 3. Conferir o changelog (se houver)
 
-So confira: o bullet da etapa do changelog (`/task-design`, passo 6) entrou no diff, ou ha `skip` com motivo. Faltou: "Correcao por subagente" de `../task-comum/regras.md`.
+So confira: o item da etapa do changelog (`/task-design`, passo 6) entrou no diff, ou ha `skip` com motivo. Faltou: "Correcao por subagente" de `../task-comum/regras.md`.
 
 Sem changelog no projeto: `skip: projeto sem changelog`.
 
