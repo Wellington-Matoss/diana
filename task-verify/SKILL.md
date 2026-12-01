@@ -102,7 +102,7 @@ Dispare os revisores **ao mesmo tempo**, cada um em contexto limpo, com os brief
 | **Nota**                    | cheiro de codigo, legibilidade, documentacao, achado `[Medio]` sem risco concreto, PLAUSIVEL de baixo risco, refutados com a prova                                                                                                                                             | so a nota                                  |
 | **Sugestao para o projeto** | melhoria **sistemica** com beneficio claro (ver criterios abaixo)                                                                                                                                                                                                              | PR (maximo 3) + nota                       |
 
-**Bloqueante:** "Correcao por subagente" de `../task-comum/regras.md`, com a lista objetiva dos bloqueantes. Depois, rode de novo os passos 1 e 2 e verifique de novo so os bloqueantes. Limite: tabela do mesmo arquivo; depois, caso 4.
+**Bloqueante:** "Correcao por subagente" de `../task-comum/regras.md`, com a lista objetiva dos bloqueantes. Depois, rode de novo o passo 2 e verifique de novo so os bloqueantes. A conferencia da correcao (passo 2 de "Correcao por subagente") vale como a suite e o lint do passo 1. Limite: tabela do mesmo arquivo; depois, caso 4.
 
 **Sugestao para o projeto:** **"nenhuma" e o resultado esperado na maioria das tasks.** Nao procure sugestao e nao invente: ela so existe se apareceu durante a revisao. O maximo de 3 e um teto, nao uma meta. Na duvida, nao sugira. So entra se todas forem verdadeiras:
 
