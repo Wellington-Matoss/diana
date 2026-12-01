@@ -100,7 +100,7 @@ Nao aceite o relatorio sem conferir:
    - [ ] nenhum item do Contrato mudou (rota, formato, status, campo gravado, permissao, log);
    - [ ] se a etapa le dado ja gravado, a Definicao de pronto tem frase para dado fora do padrao (categoria limite do Plan). Senao, o codigo nao decide o comportamento e o caso vai aos candidatos a Atencao: "dado gravado fora do padrao sem frase na Definicao de pronto".
 2. **Testes do plano intactos:** compare os testes com o plano. Assercao enfraquecida, esperado trocado, teste pulado (`skip`, `only`, `todo`) ou teste do plano removido = reprovado. No fix, nenhum teste do plano termina como falha esperada: a marca do commit de reproducao sai no commit da correcao.
-3. **Rode voce mesmo:** suite completa, lint e build. Compare com a linha de base. Apontamento novo de lint nos arquivos tocados = reprovado. Apontamento que pode ser decisao de dominio: escolha a opcao conservadora, registre e marque "Atencao".
+3. **Rode voce mesmo:** lint e build. Compare com a linha de base. A suite completa roda no passo 5. Apontamento novo de lint nos arquivos tocados = reprovado. Apontamento que pode ser decisao de dominio: escolha a opcao conservadora, registre e marque "Atencao".
 4. **Reprovado:** dispare um **subagente novo** com o brief original + a lista objetiva do que falhou (nao continue o subagente anterior). Cada nova passagem e uma tentativa de correcao: limite e modelo em `../task-comum/regras.md`. Persistiu: caso 4.
 
 ## 5. Limpar o diff
@@ -109,7 +109,7 @@ Siga `referencias/limpeza.md` sobre o diff da task inteira, em duas passagens:
 
 1. **(a) Limpeza geral:** o lider ou um subagente aplica a secao "(a) Limpeza geral".
 2. **(b) Comentarios e supressoes:** dispare um **subagente de contexto limpo** com a secao "(b) Comentarios e supressoes" e o escopo do diff. Quem escreveu tende a defender o proprio comentario. Sem subagente: vale "Sem subagente" de `../task-comum/regras.md`, numa passagem separada que rele o diff do zero.
-3. **Conferir (lider):** leia o relatorio e o diff da passagem (b). Rejeite edicao que muda comportamento ou que sai do diff da task. Rode de novo testes, lint e build. Reverta qualquer edicao de limpeza que quebrar algo.
+3. **Conferir (lider):** leia o relatorio e o diff da passagem (b). Rejeite edicao que muda comportamento ou que sai do diff da task. Rode uma vez a suite completa, o lint e o build e compare com a linha de base. Vermelho: reverta a limpeza e rode de novo. Verde: o defeito era da limpeza; mantenha a reversao. Ainda vermelho: o defeito e das etapas; e reprovacao do passo 4.4.
 4. **Commit local** no padrao do `commits.md` do Ship: `refactor(<escopo>): limpa o diff da task`, com o rodape `Task: <ID>`.
 
 Limpeza nao e refatoracao: nao mude estrutura que o Design nao previu. Unica excecao: a reescrita pequena, dentro do diff, que troca um comentario por codigo que deixa a regra obvia (ver `referencias/limpeza.md`).

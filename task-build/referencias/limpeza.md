@@ -68,4 +68,4 @@ O subagente so remove comentario e supressao e faz a reescrita que deixa a regra
 
 - Comportamento nao muda.
 - Edicoes pequenas e focadas. A unica reescrita permitida e a que troca um comentario por codigo que deixa a regra obvia.
-- Depois de limpar: rode testes, lint e build. **Reverta** a edicao de limpeza que quebrar algo.
+- Depois de limpar: confira como no passo 5.3 do `SKILL.md`.
