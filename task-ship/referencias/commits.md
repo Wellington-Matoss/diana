@@ -53,4 +53,4 @@ Co-Authored-By: <nome> <email>
 
 ## Titulo do PR
 
-O titulo do PR usa o mesmo formato (`tipo(escopo): assunto`) e descreve a task inteira. No merge com squash, ele vira o commit que entra na base.
+O titulo do PR usa o mesmo formato (`tipo(escopo): assunto`) e descreve a task inteira. No merge com squash, ele vira o commit que entra na base. Em mudanca que quebra compatibilidade, a linha `BREAKING CHANGE: <o que quebra e como migrar>` vai tambem na descricao do PR, que vira o corpo do commit da base no squash.
