@@ -3,7 +3,7 @@
 **Modo:** <leve | completo> - <motivo>
 **Rodadas de correcao por subagente:** <n>
 **Testes:** `<comando>` -> <resultado>   **Lint:** <resultado nos arquivos/linhas do diff>
-**Copia isolada:** <local> · linha de base reproduzida <sim|nao> · removida <sim|nao>   <!-- so se algum revisor executou codigo -->
+**Copia isolada:** <local> · primeira copia reproduz a linha de base <sim|nao> · duplicatas conferidas por arquivo de teste <N|nenhuma> · removidas <sim|nao>   <!-- so se algum revisor executou codigo -->
 
 ### Comprovacao no app
 **Ambiente:** <local isolado com seed | outro, conforme contexto do projeto>
