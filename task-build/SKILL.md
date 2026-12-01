@@ -82,7 +82,7 @@ O subagente:
 
 - segue as etapas do Design na ordem;
 - em cada etapa, aplica o ciclo de `referencias/tdd.md` para cada teste do plano daquela etapa;
-- ao fim de cada etapa, com a suite verde, faz **um commit local** (excecao: fix, ver "Por tipo");
+- ao fim de cada etapa, com os testes da etapa e dos modulos tocados verdes, faz **um commit local** (excecao: fix, ver "Por tipo");
 - devolve o relatorio no formato do brief, com a evidencia de cada teste (saida vermelha e verde).
 
 **Sem subagente.** Siga "Sem subagente" de `../task-comum/regras.md`. No Build, o lider executa as etapas com o mesmo ciclo de `referencias/tdd.md` e o mesmo relatorio do brief. O passo 4 continua igual.
@@ -100,7 +100,7 @@ Nao aceite o relatorio sem conferir:
    - [ ] nenhum item do Contrato mudou (rota, formato, status, campo gravado, permissao, log);
    - [ ] se a etapa le dado ja gravado, a Definicao de pronto tem frase para dado fora do padrao (categoria limite do Plan). Senao, o codigo nao decide o comportamento e o caso vai aos candidatos a Atencao: "dado gravado fora do padrao sem frase na Definicao de pronto".
 2. **Testes do plano intactos:** compare os testes com o plano. Assercao enfraquecida, esperado trocado, teste pulado (`skip`, `only`, `todo`) ou teste do plano removido = reprovado. No fix, nenhum teste do plano termina como falha esperada: a marca do commit de reproducao sai no commit da correcao.
-3. **Rode voce mesmo:** suite completa, lint e build. Compare com a linha de base. Apontamento novo de lint nos arquivos tocados = reprovado. Apontamento que pode ser decisao de dominio: escolha a opcao conservadora, registre e marque "Atencao".
+3. **Rode voce mesmo:** lint e build. Compare com a linha de base. A suite completa roda no passo 5. Apontamento novo de lint nos arquivos tocados = reprovado. Apontamento que pode ser decisao de dominio: escolha a opcao conservadora, registre e marque "Atencao".
 4. **Reprovado:** dispare um **subagente novo** com o brief original + a lista objetiva do que falhou (nao continue o subagente anterior). Cada nova passagem e uma tentativa de correcao: limite e modelo em `../task-comum/regras.md`. Persistiu: caso 4.
 
 ## 5. Limpar o diff
@@ -109,7 +109,7 @@ Siga `referencias/limpeza.md` sobre o diff da task inteira, em duas passagens:
 
 1. **(a) Limpeza geral:** o lider ou um subagente aplica a secao "(a) Limpeza geral".
 2. **(b) Comentarios e supressoes:** dispare um **subagente de contexto limpo** com a secao "(b) Comentarios e supressoes" e o escopo do diff. Quem escreveu tende a defender o proprio comentario. Sem subagente: vale "Sem subagente" de `../task-comum/regras.md`, numa passagem separada que rele o diff do zero.
-3. **Conferir (lider):** leia o relatorio e o diff da passagem (b). Rejeite edicao que muda comportamento ou que sai do diff da task. Rode de novo testes, lint e build. Reverta qualquer edicao de limpeza que quebrar algo.
+3. **Conferir (lider):** leia o relatorio e o diff da passagem (b). Rejeite edicao que muda comportamento ou que sai do diff da task. Rode uma vez a suite completa, o lint e o build e compare com a linha de base. Vermelho: reverta a edicao da limpeza que quebrou (veja o teste que falhou) e rode de novo. Vermelho sem nenhuma edicao da limpeza: o defeito e das etapas; e reprovacao do passo 4.4.
 4. **Commit local** no padrao do `commits.md` do Ship: `refactor(<escopo>): limpa o diff da task`, com o rodape `Task: <ID>`.
 
 Limpeza nao e refatoracao: nao mude estrutura que o Design nao previu. Unica excecao: a reescrita pequena, dentro do diff, que troca um comentario por codigo que deixa a regra obvia (ver `referencias/limpeza.md`).
@@ -127,6 +127,6 @@ Limpeza nao e refatoracao: nao mude estrutura que o Design nao previu. Unica exc
 
 | Tipo        | Regras do Build                                                                                                                                                                                                                                                                                                             |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| fix         | O teste de reproducao tem commit proprio, antes da correcao e depois de qualquer refatoracao previa, **vermelho de proposito**: e a prova, no historico, de que o teste pega o bug. E a unica excecao a regra de commit com a suite verde. Se o projeto tem hook de pre-commit que roda os testes, marque o teste como falha esperada (`test.fails`, `xfail`) nesse commit, sem linha nos debitos (a marca e temporaria). O commit seguinte e a correcao, com a suite verde e o teste ja sem a marca. Se nao existe seam certo para o teste de regressao, isso e um achado: registre e use o ciclo de feedback do Plan como verificacao. Remova todo log de debug marcado (`[DEBUG-...]`). A causa confirmada vai na mensagem do commit da correcao. |
+| fix         | O teste de reproducao tem commit proprio, antes da correcao e depois de qualquer refatoracao previa, **vermelho de proposito**: e a prova, no historico, de que o teste pega o bug. E a unica excecao a regra de commit com os testes verdes. Se o projeto tem hook de pre-commit que roda os testes, marque o teste como falha esperada (`test.fails`, `xfail`) nesse commit, sem linha nos debitos (a marca e temporaria). O commit seguinte e a correcao, com os testes verdes e o teste ja sem a marca. Se nao existe seam certo para o teste de regressao, isso e um achado: registre e use o ciclo de feedback do Plan como verificacao. Remova todo log de debug marcado (`[DEBUG-...]`). A causa confirmada vai na mensagem do commit da correcao. |
 | refatoracao | Etapa 1 = trava de comportamento, verde **antes** de mover estrutura. Testes existentes nao mudam. Toda etapa termina com a trava verde.                                                                                                                                                                                    |
 | feature     | Um teste por criterio, na ordem do plano. Parte sem teste automatizado possivel (ex.: componente sem base de teste): implemente sem teste, registre "comprovacao no Verify" e confira que a linha "Comprovacao no app" do Design existe.                                                                                    |

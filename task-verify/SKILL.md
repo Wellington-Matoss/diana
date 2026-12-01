@@ -75,8 +75,13 @@ Dispare os revisores **ao mesmo tempo**, cada um em contexto limpo, com os brief
 **Copia isolada.** Revisor ou verificador que executa codigo trabalha numa copia isolada do codigo. Ninguem altera a branch da task.
 
 1. **Onde:** nunca no clone principal do repositorio nem no workspace de outra frente. Padrao: pasta temporaria do sistema ou da sessao, fora de qualquer repositorio. Dentro do workspace da task, o lint e o test runner leem a copia como parte do projeto, e a copia herda a configuracao da pasta de cima. O contexto do projeto pode definir outro jeito.
-2. **Criar:** copie o codigo no commit da task e instale as dependencias. A instalacao faz parte de criar a copia. Se ela ficar cara num projeto, um jeito mais barato e decisao do contexto do projeto.
-3. **Conferir antes de atacar:** rode na copia, sem nenhuma mudanca, os testes e o lint. O resultado precisa reproduzir a linha de base: os mesmos testes passando e os mesmos apontamentos de lint do passo 1 no workspace da task (a linha de base do Build mais o que a task mudou). Se nao reproduzir, o problema e a copia (configuracao, dependencias, caminho), nao o codigo: aplique "confira o metodo de observacao" de `referencias/app-real.md`. Nenhum achado tirado da copia vale ate ela reproduzir a linha de base.
+2. **Criar:** na primeira copia, copie o codigo no commit da task e instale as dependencias. A instalacao faz parte de criar a copia. Se ela ficar cara num projeto, um jeito mais barato e decisao do contexto do projeto. As demais copias (de outro revisor, do verificador, do ataque a correcao) sao duplicatas da primeira ja conferida, levadas ao commit que vao examinar.
+3. **Conferir antes de atacar:**
+   - **Primeira copia:** rode nela, sem nenhuma mudanca, os testes e o lint. O resultado precisa reproduzir a linha de base: os mesmos testes passando e os mesmos apontamentos de lint do passo 1 no workspace da task (a linha de base do Build mais o que a task mudou). Se nao reproduzir, o problema e a copia (configuracao, dependencias, caminho), nao o codigo: aplique "confira o metodo de observacao" de `referencias/app-real.md`.
+   - **Duplicata:** rode um arquivo de teste. Se falhar, confira a duplicata como a primeira copia.
+   - **Sem copia conferida** disponivel (ex.: correcao no Ship): confira a nova copia como a primeira.
+
+   Nenhum achado tirado da copia vale antes da conferencia.
 4. **Remover e registrar:** remova toda copia ate o fim do Verify. Registre na nota o local, o resultado da conferencia e a remocao.
 
 **Sem subagente.** Siga "Sem subagente" de `../task-comum/regras.md`. No Verify, rode cada revisor deste passo e cada verificador do passo 4 numa passagem separada, em sequencia. Cada passagem rele do zero so o brief de `referencias/revisores.md`, o diff e a nota. O verificador nao reaproveita o raciocinio de quem achou o candidato. No modo completo, acrescente aos candidatos a Atencao: "revisao sem contexto separado".
@@ -97,7 +102,7 @@ Dispare os revisores **ao mesmo tempo**, cada um em contexto limpo, com os brief
 | **Nota**                    | cheiro de codigo, legibilidade, documentacao, achado `[Medio]` sem risco concreto, PLAUSIVEL de baixo risco, refutados com a prova                                                                                                                                             | so a nota                                  |
 | **Sugestao para o projeto** | melhoria **sistemica** com beneficio claro (ver criterios abaixo)                                                                                                                                                                                                              | PR (maximo 3) + nota                       |
 
-**Bloqueante:** "Correcao por subagente" de `../task-comum/regras.md`, com a lista objetiva dos bloqueantes. Depois, rode de novo os passos 1 e 2 e verifique de novo so os bloqueantes. Limite: tabela do mesmo arquivo; depois, caso 4.
+**Bloqueante:** "Correcao por subagente" de `../task-comum/regras.md`, com a lista objetiva dos bloqueantes. Depois, rode de novo o passo 2 e verifique de novo so os bloqueantes. A conferencia da correcao (passo 2 de "Correcao por subagente") vale como a suite e o lint do passo 1. Limite: tabela do mesmo arquivo; depois, caso 4.
 
 **Sugestao para o projeto:** **"nenhuma" e o resultado esperado na maioria das tasks.** Nao procure sugestao e nao invente: ela so existe se apareceu durante a revisao. O maximo de 3 e um teto, nao uma meta. Na duvida, nao sugira. So entra se todas forem verdadeiras:
 

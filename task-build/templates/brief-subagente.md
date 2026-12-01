@@ -22,7 +22,7 @@ Voce implementa a task <ID> - <nome curto>.
 ## O que fazer
 1. Siga as etapas do Design na ordem.
 2. Para cada teste planejado da etapa: escreva o teste -> veja falhar pelo motivo certo -> codigo minimo -> veja passar. Guarde as duas saidas.
-3. Fim da etapa: suite verde -> commit local no padrao `tipo(escopo): assunto` com rodape `Task: <ID>` (ver `task-ship/referencias/commits.md`). Fix: o teste de reproducao e um commit `test(...)` antes da correcao, vermelho (com hook que roda testes, marcado como falha esperada); a correcao e um commit `fix(...)` com a causa no corpo, a suite verde e o teste sem a marca.
+3. Fim da etapa: testes da etapa e dos modulos tocados verdes, mais o type check (se houver) -> commit local no padrao `tipo(escopo): assunto` com rodape `Task: <ID>` (ver `task-ship/referencias/commits.md`). Fix: o teste de reproducao e um commit `test(...)` antes da correcao, vermelho (com hook que roda testes, marcado como falha esperada); a correcao e um commit `fix(...)` com a causa no corpo, esses testes verdes e o teste sem a marca.
 4. Regras do tipo <tipo>: <linha da tabela "Por tipo" do SKILL.md>
 
 ## Desvios
@@ -44,7 +44,7 @@ Por etapa:
 - Testes: <nome> | vermelho: <trecho da saida> | verde: <trecho da saida>
 - Sem teste automatizado: <o que e por que>
 - Desvios: <lista ou "nenhum">; falhas esperadas: <lista ou "nenhuma">; ATENCAO: <lista ou "nenhum">
-Final: comando e saida da suite completa, do lint e do build.
+Final: comando e saida dos testes da ultima etapa, do lint e do build.
 ```
 
 ## Modo correcao
