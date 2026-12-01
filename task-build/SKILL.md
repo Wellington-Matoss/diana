@@ -109,7 +109,7 @@ Siga `referencias/limpeza.md` sobre o diff da task inteira, em duas passagens:
 
 1. **(a) Limpeza geral:** o lider ou um subagente aplica a secao "(a) Limpeza geral".
 2. **(b) Comentarios e supressoes:** dispare um **subagente de contexto limpo** com a secao "(b) Comentarios e supressoes" e o escopo do diff. Quem escreveu tende a defender o proprio comentario. Sem subagente: vale "Sem subagente" de `../task-comum/regras.md`, numa passagem separada que rele o diff do zero.
-3. **Conferir (lider):** leia o relatorio e o diff da passagem (b). Rejeite edicao que muda comportamento ou que sai do diff da task. Rode uma vez a suite completa, o lint e o build e compare com a linha de base. Vermelho: reverta a limpeza e rode de novo. Verde: o defeito era da limpeza; mantenha a reversao. Ainda vermelho: o defeito e das etapas; e reprovacao do passo 4.4.
+3. **Conferir (lider):** leia o relatorio e o diff da passagem (b). Rejeite edicao que muda comportamento ou que sai do diff da task. Rode uma vez a suite completa, o lint e o build e compare com a linha de base. Vermelho: reverta a edicao da limpeza que quebrou (veja o teste que falhou) e rode de novo. Vermelho sem nenhuma edicao da limpeza: o defeito e das etapas; e reprovacao do passo 4.4.
 4. **Commit local** no padrao do `commits.md` do Ship: `refactor(<escopo>): limpa o diff da task`, com o rodape `Task: <ID>`.
 
 Limpeza nao e refatoracao: nao mude estrutura que o Design nao previu. Unica excecao: a reescrita pequena, dentro do diff, que troca um comentario por codigo que deixa a regra obvia (ver `referencias/limpeza.md`).
