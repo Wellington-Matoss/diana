@@ -307,7 +307,7 @@ O config (modelo em `scripts/metricas.config.example.json`) tem o caminho do vau
 - **Escapes:** fix concluído no mês com `origem` = ID de task conta como escape daquela task. Fix sem `origem`, ou com `anterior ao fluxo` ou `externa`, fica fora da conta e aparece em "sem dado".
 - **Horas do início ao PR:** do 1º commit `<ID>: plan` ou `<ID>: design` ao 1º `<ID>: ship` (novo); do 1º `<ID>: nova task` ao 1º `PR aberto` ou `publicada` (antigo).
 
-Os demais indicadores contam as tasks com atividade no mês (commit do vault com o ID ou `concluida_em` no mês), em quatro grupos, separando fluxo novo (com Registro) e fluxo antigo (só retrabalho):
+Os demais indicadores contam as tasks com atividade no mês (commit do vault com o ID ou `concluida_em` no mês; no fluxo novo, épico, mapa e decisão ficam fora, como no painel de confiança), em quatro grupos, separando fluxo novo (com Registro) e fluxo antigo (só retrabalho):
 
 - **A nota acertou?** Contrato ou Definição de pronto alterados depois do commit `<ID>: design`, paradas em `bloqueada`.
 - **O fluxo andou bem?** Intervalo entre commits de estágios consecutivos, cobertura dos commits de estágio, retrabalho, autonomia do Build ao Ship, dados do PR via `gh`. Os intervalos **não são tempo de trabalho**: nem todo estágio ganha commit e os commits saem em rajada.

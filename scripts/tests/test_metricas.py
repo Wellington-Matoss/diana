@@ -137,7 +137,8 @@ def montar_vault():
     - FIX-001..FIX-004 (tipo fix, concluidas em nov): origem NOV-001, `anterior ao fluxo`, vazia e `externa`.
     - OLD-003 (formato antigo do confianca.py: sem `estagio`): nova task 04/11 09:00 -> PR aberto 12:00 (3 h),
       corrigir agora 0, precisa de decisao 1 + so registro 2.
-    - EPI-001 (epico concluido): fora da conta do confianca.py.
+    - EPI-001 (epico concluido): fora da conta do confianca.py e do fluxo novo.
+    - FAT-001 (fatia do EPI-001): Registro com plan e design, so o commit de design; Prova aponta para a mae.
     """
     v = MiniVault()
     # OLD-001 - fluxo antigo
@@ -206,6 +207,12 @@ def montar_vault():
     v.escrever("Concluidas/Task - Epico.md", nota(
         "EPI-001", status="concluida", extra="concluida_em: 2026-11-20\n").replace("tamanho: task", "tamanho: epico"))
     v.commit("EPI-001: plan", "2026-11-20T10:00:00-03:00")
+
+    # FAT-001 - fatia do epico: herda da nota-mae o commit de plan e a Prova
+    v.escrever("Pendentes/Task - Fatia.md", nota(
+        "FAT-001", estagio="design", extra='pai: "[[Task - Epico]]"\n', registro="\n".join(reg1[:2]),
+    ).replace("nao se aplica - teste sintetico", "Ver a mae."))
+    v.commit("FAT-001: design", "2026-11-21T10:00:00-03:00")
 
     # NOV-003 - fluxo novo sem commit de plan, build e verify (so design, ship e concluida),
     # com rajada de commits na sincronizacao
@@ -282,6 +289,13 @@ class TestParseRegistro(unittest.TestCase):
         self.assertEqual(sorted(reg), ["build", "design", "plan", "ship", "verify"])
         self.assertTrue(all(r["valida"] for r in reg.values()))
 
+    def test_motivo_entre_parenteses_vale_para_o_grupo(self):
+        r = metricas.parse_linha_registro(
+            "- ship: concluido em 2026-11-22 · ci verde · licoes 0 · skips: integrar base, push (repositorio sem PR), changelog")
+        self.assertEqual(r["n_skips"], 3)
+        # "integrar base" usa o motivo de "push"; "changelog" vem depois do ultimo motivo
+        self.assertEqual(r["skips_sem_motivo"], 1)
+
     def test_linha_que_nao_e_registro(self):
         self.assertIsNone(metricas.parse_linha_registro("- texto livre qualquer"))
 
@@ -307,6 +321,51 @@ class TestContrato(unittest.TestCase):
     def test_fatia_sem_cn_e_sem_link(self):
         t = nota("X-005", extra='pai: "[[Task - Mae]]"\n').replace("- **C1.** Regra fixa.", "- Ver a nota-mae.")
         self.assertFalse(metricas.checar_contrato(t))
+
+
+class TestSkipComMotivoNoCorpo(unittest.TestCase):
+    REGISTRO = ("- design: concluido em 2026-11-02 · prototipos 0 · etapas 3 · skips: prototipo, nomes\n"
+                "- build: concluido em 2026-11-02 · modelo opus · rodadas 1 · desvios 0 · falhas esperadas 0"
+                " · skips: commit por etapa")
+
+    def sem_motivo(self, corpo):
+        t = nota("X-010", registro=self.REGISTRO).replace("## Registro de etapas", corpo + "\n## Registro de etapas")
+        return metricas.skips_sem_motivo_na_nota(t, metricas.parse_registro(t))
+
+    def test_sem_marca_no_corpo_todo_skip_fica_sem_motivo(self):
+        self.assertEqual(self.sem_motivo(""), 3)
+
+    def test_motivo_na_secao_do_estagio(self):
+        design = "## Design\n### Perguntas resolvidas\nskip: sem pergunta aberta.\n### Nomes\n- Nomes: skip - sem nome novo\n"
+        self.assertEqual(self.sem_motivo(design), 1)  # falta so o do build
+        self.assertEqual(self.sem_motivo(design + "## Execucao\n- Commit por etapa: skip (uma etapa so)\n"), 0)
+
+    def test_motivo_de_outro_estagio_nao_conta(self):
+        # tres marcas na secao do build nao cobrem os dois skips do design
+        execucao = "## Execucao\nskip: a\nskip: b\nskip: c\n"
+        self.assertEqual(self.sem_motivo(execucao), 2)
+
+    def test_marca_sem_motivo_nao_conta(self):
+        self.assertEqual(self.sem_motivo("## Design\n- Prototipo: skip\n- usa PUPPETEER_SKIP_DOWNLOAD: true\n"), 3)
+
+
+class TestHerancaDaFatia(unittest.TestCase):
+    PAI = 'pai: "[[Task - Mae]]"\n'
+
+    def prova(self, texto, extra=""):
+        return metricas.checar_prova(nota("X-020", extra=extra).replace("nao se aplica - teste sintetico", texto))
+
+    def test_prova_propria(self):
+        self.assertEqual(self.prova("nao se aplica - teste sintetico"), "propria")
+
+    def test_fatia_que_aponta_para_a_mae_herda_a_prova(self):
+        self.assertEqual(self.prova("Ver a mae.", self.PAI), "herdada")
+        self.assertEqual(self.prova("Esta em [[Task - Mae|a nota do epico]].", self.PAI), "herdada")
+
+    def test_sem_pai_ou_sem_apontar_nao_herda(self):
+        self.assertEqual(self.prova("Ver a mae."), "")
+        self.assertEqual(self.prova("Texto qualquer.", self.PAI), "")
+        self.assertEqual(self.prova("<preencher>", self.PAI), "")
 
 
 class TestRegraN(unittest.TestCase):
@@ -366,6 +425,15 @@ class TestMiniVault(unittest.TestCase):
         self.assertTrue(metricas.cobertura_commits(self.vault.por_id["NOV-001"]))
         self.assertFalse(metricas.cobertura_commits(self.vault.por_id["NOV-003"]))
         self.assertIsNone(metricas.cobertura_commits(self.vault.por_id["OLD-001"]))
+
+    def test_fatia_herda_o_commit_de_plan_da_mae(self):
+        fatia = self.vault.por_id["FAT-001"]
+        self.assertEqual(fatia.rotulos("plan"), [])
+        self.assertEqual(metricas.estagios_sem_commit(fatia), [])
+        self.assertTrue(metricas.cobertura_commits(fatia))
+        self.assertEqual([m.id for m in metricas.maes(self.vault, fatia)], ["EPI-001"])
+        # nota sem pai continua precisando do commit de plan; a heranca cobre so o plan
+        self.assertEqual(metricas.estagios_sem_commit(self.vault.por_id["NOV-003"]), ["build", "plan", "verify"])
 
     def test_vocabulario_de_revisao_no_fluxo_antigo(self):
         n = self.vault.por_id["OLD-002"]
@@ -449,7 +517,17 @@ class TestMiniVault(unittest.TestCase):
             self.assertEqual(nov["fluxo_novo"]["grupos"]["C"]["problemas_depois_do_verify"]["detalhe"],
                              {"NOV-001": ["escape"]})
             gb = nov["fluxo_novo"]["grupos"]["B"]
-            self.assertEqual(gb["cobertura_commits_estagio"]["ids_sim"], ["NOV-001", "NOV-002"])
+            self.assertEqual(gb["cobertura_commits_estagio"]["ids_sim"], ["FAT-001", "NOV-001", "NOV-002"])
+            self.assertEqual(gb["cobertura_commits_estagio"]["plan_herdado"], ["FAT-001"])
+            self.assertEqual(gb["cobertura_commits_estagio"]["maes_sem_commit_plan"], [])
+            # recorte do confianca.py no fluxo novo: o epico fica fora da conta
+            self.assertNotIn("EPI-001", nov["fluxo_novo"]["tasks"]["ids"])
+            self.assertEqual(nov["fluxo_novo"]["fora_da_conta"]["ids"], ["EPI-001"])
+            gd = nov["fluxo_novo"]["grupos"]["D"]
+            self.assertEqual(gd["prova_com_dado_real"]["herdada"], ["FAT-001"])
+            self.assertIn("FAT-001", gd["prova_com_dado_real"]["ids_sim"])
+            # skips do Registro de teste sem marca no corpo: continuam sem motivo
+            self.assertEqual(gd["skips_com_motivo"]["skips_sem_motivo"], {"NOV-001": 1, "NOV-003": 1})
             self.assertNotIn("plan", gb["tempo_por_estagio_horas"])
             ret = dados["periodos"][1]["fluxo_antigo"]["grupos"]["B"]["retrabalho_revisao_repetida"]
             self.assertEqual(ret["detalhe"], {"OLD-001": 1, "OLD-002": 1})

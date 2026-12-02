@@ -83,6 +83,11 @@ LINHA_REGISTRO_RE = re.compile(
     r"^\s*[-*]\s*(plan|design|build|verify|ship|close)\s*:\s*(.*)$", re.IGNORECASE
 )
 CONCLUIDO_RE = re.compile(r"^concluido em\s+(\d{4}-\d{2}-\d{2})\s*$", re.IGNORECASE)
+# Marca de skip com motivo no corpo da nota: "skip: <motivo>", "skip - <motivo>" ou "skip (<motivo>)".
+SKIP_CORPO_RE = re.compile(r"\bskip\b[ \t]*(?:[:\u2013\u2014-][ \t]*|\([ \t]*)\w", re.IGNORECASE)
+# Secao da nota em que cada estagio escreve (templates das skills). O Plan escreve no resto da nota.
+SECAO_DO_ESTAGIO = {"design": "Design", "build": "Execucao", "verify": "Verificacao",
+                    "ship": "Entrega", "close": "Resultado"}
 
 
 # ---------------------------------------------------------------- utilidades
@@ -345,7 +350,12 @@ def parse_linha_registro(linha):
     if reg["skips"] is not None and normalizar(reg["skips"]).strip() not in ("nenhum", "nenhuma", ""):
         itens = dividir_skips(reg["skips"])
         reg["n_skips"] = len(itens)
-        reg["skips_sem_motivo"] = sum(1 for i in itens if not skip_tem_motivo(i))
+        # "a, b, c (motivo)": o motivo entre parenteses vale para os itens anteriores sem motivo proprio.
+        # Sem motivo ficam so os itens depois do ultimo item com motivo.
+        sem = 0
+        for item in itens:
+            sem = 0 if skip_tem_motivo(item) else sem + 1
+        reg["skips_sem_motivo"] = sem
     else:
         reg["n_skips"] = 0
         reg["skips_sem_motivo"] = 0
@@ -363,6 +373,24 @@ def parse_registro(texto_nota):
         if reg:
             registro[reg["estagio"]] = reg
     return registro
+
+
+def skips_sem_motivo_na_nota(texto_nota, registro):
+    """Skips do Registro sem motivo na linha nem no corpo da secao do estagio.
+
+    A linha do Registro lista os passos pulados; o motivo fica na linha (entre parenteses) ou no corpo
+    da secao do estagio, como "skip: <motivo>". O texto do corpo e livre e nao repete o nome do passo,
+    entao a conta e por quantidade, estagio a estagio: skips sem motivo na linha menos marcas de skip
+    com motivo na secao do estagio (minimo 0). O Plan nao tem secao propria: vale o resto da nota.
+    """
+    secoes = {e: secao(texto_nota, titulo) or "" for e, titulo in SECAO_DO_ESTAGIO.items()}
+    resto = texto_nota
+    for s in list(secoes.values()) + [secao(texto_nota, "Registro de etapas") or ""]:
+        resto = resto.replace(s, "")
+    return sum(
+        max(0, r["skips_sem_motivo"] - len(SKIP_CORPO_RE.findall(secoes.get(est, resto))))
+        for est, r in registro.items() if r["skips_sem_motivo"]
+    )
 
 
 def normalizar_secao(texto):
@@ -401,14 +429,32 @@ def checar_dod(texto_nota):
     return ok
 
 
-def checar_prova(texto_nota):
+def pais_da_fatia(fm):
+    """Valores de `pai:` do frontmatter. Lista vazia = a nota nao e fatia de epico."""
+    pai = fm.get("pai")
+    return [p for p in (pai if isinstance(pai, list) else [pai]) if isinstance(p, str) and p.strip()]
+
+
+def linka_a_mae(corpo, pais):
+    alvos_pai = {normalizar(l.strip()) for p in pais for l in LINK_RE.findall(p)}
+    return any(normalizar(l.strip()) in alvos_pai for l in LINK_RE.findall(corpo))
+
+
+def checar_prova(texto_nota, fm=None):
+    """"propria" (a secao tem a prova ou o motivo de nao ter), "herdada" (fatia de epico, com `pai:` no
+    frontmatter, cuja secao aponta para a nota-mae por texto ou por link) ou "" (sem prova)."""
     corpo = secao(texto_nota, "Prova com dado real", nivel=3)
     if corpo is None:
-        return False
+        return ""
     t = normalizar(corpo).strip()
     if not t or t.startswith("<"):
-        return False
-    return bool(re.search(r"fonte|nao se aplica\s*-\s*\S|prova indisponivel\s*-\s*\S", t))
+        return ""
+    if re.search(r"fonte|nao se aplica\s*-\s*\S|prova indisponivel\s*-\s*\S", t):
+        return "propria"
+    pais = pais_da_fatia(fm if fm is not None else parse_frontmatter(texto_nota))
+    if pais and (re.search(r"\bmae\b", t) or linka_a_mae(corpo, pais)):
+        return "herdada"
+    return ""
 
 
 def checar_contrato(texto_nota, fm=None):
@@ -419,15 +465,12 @@ def checar_contrato(texto_nota, fm=None):
         return False
     if re.search(r"\bC1\b", corpo):
         return True
-    fm = fm if fm is not None else parse_frontmatter(texto_nota)
-    pai = fm.get("pai")
-    pais = [p for p in (pai if isinstance(pai, list) else [pai]) if isinstance(p, str) and p.strip()]
+    pais = pais_da_fatia(fm if fm is not None else parse_frontmatter(texto_nota))
     if not pais:
         return False
     if re.search(r"\bC\d+\b", corpo):
         return True
-    alvos_pai = {normalizar(l.strip()) for p in pais for l in LINK_RE.findall(p)}
-    return any(normalizar(l.strip()) in alvos_pai for l in LINK_RE.findall(corpo))
+    return linka_a_mae(corpo, pais)
 
 
 # ---------------------------------------------------------------- modelo
@@ -585,15 +628,29 @@ def tempos_estagio(nota):
     return tempos
 
 
+def estagios_sem_commit(nota):
+    """Estagios do Registro sem commit '<ID>: <estagio>' (close -> concluida).
+
+    Fatia de epico (`pai:` no frontmatter) herda o Plan da nota-mae: o plan dela nao pede commit proprio.
+    """
+    fatia = bool(pais_da_fatia(nota.fm))
+    return sorted(
+        est for est in nota.registro
+        if not (est == "plan" and fatia) and not nota.rotulos("concluida" if est == "close" else est)
+    )
+
+
 def cobertura_commits(nota):
-    """True se cada estagio do Registro tem commit '<ID>: <estagio>' (close -> concluida)."""
+    """True se cada estagio do Registro tem commit proprio ou herdado (ver estagios_sem_commit)."""
     if not nota.registro:
         return None
-    for est in nota.registro:
-        rot = "concluida" if est == "close" else est
-        if not nota.rotulos(rot):
-            return False
-    return True
+    return not estagios_sem_commit(nota)
+
+
+def maes(vault, nota):
+    """Notas-mae da fatia que existem na pasta das tasks (pelo link de `pai:`)."""
+    alvos = {normalizar(l.strip().split("/")[-1]) for p in pais_da_fatia(nota.fm) for l in LINK_RE.findall(p)}
+    return [vault.por_stem[a] for a in sorted(alvos) if a in vault.por_stem]
 
 
 def estagios_repetidos(nota):
@@ -766,6 +823,11 @@ def conf_valor(fm, chave):
     return str(v)
 
 
+def conf_conteiner(fm):
+    """Nota-conteiner (epico, mapa ou decisao): fica fora da conta."""
+    return conf_valor(fm, "tamanho") in ("epico", "mapa") or conf_valor(fm, "tipo") == "decisao"
+
+
 def conf_ler_tarefas(pasta_concluidas, commits):
     """Tasks concluidas no formato do confianca.py (lista de dicts), ignoradas e fora da conta."""
     tarefas, ignoradas, fora = [], 0, 0
@@ -789,7 +851,7 @@ def conf_ler_tarefas(pasta_concluidas, commits):
         tid = conf_valor(fm, "id")
         novo = "estagio" in fm
         if novo:
-            if conf_valor(fm, "tamanho") in ("epico", "mapa") or conf_valor(fm, "tipo") == "decisao":
+            if conf_conteiner(fm):
                 fora += 1
                 continue
             registro = conf_secao(texto, "Registro de etapas")
@@ -878,9 +940,15 @@ def calcular_mes(vault, mes, config, usar_gh, cache_pr, conf_tarefas):
     resultado["confianca"] = conf
     origens_escape = set(conf["escapes"]["origens"])
 
-    novas = [n for n in ativas if n.fluxo == "novo"]
+    # fluxo novo com o recorte do confianca.py: epico, mapa e decisao sao conteineres e ficam fora
+    conteineres = [n for n in ativas if n.fluxo == "novo" and conf_conteiner(n.fm)]
+    novas = [n for n in ativas if n.fluxo == "novo" and not conf_conteiner(n.fm)]
     antigas = [n for n in ativas if n.fluxo == "antigo"]
     resultado["fluxo_novo"]["tasks"] = indicador(len(novas), [n.id for n in novas], "tasks")
+    resultado["fluxo_novo"]["fora_da_conta"] = indicador(
+        len(conteineres), [n.id for n in conteineres], "notas",
+        nota="epico, mapa e decisao: mesmo recorte do confianca.py",
+    )
     resultado["fluxo_antigo"]["tasks"] = indicador(len(antigas), [n.id for n in antigas], "tasks")
 
     # --- fluxo novo
@@ -913,12 +981,15 @@ def calcular_mes(vault, mes, config, usar_gh, cache_pr, conf_tarefas):
 
     # B. O fluxo andou bem?
     cob_base = [n for n in novas if n.registro]
+    plan_herdado = [n for n in cob_base
+                    if "plan" in n.registro and pais_da_fatia(n.fm) and not n.rotulos("plan")]
     g["B"]["cobertura_commits_estagio"] = percentual(
         [n.id for n in cob_base if cobertura_commits(n)], [n.id for n in cob_base],
-        sem_cobertura={n.id: sorted(e for e in n.registro
-                                    if not n.rotulos("concluida" if e == "close" else e))
-                       for n in cob_base if not cobertura_commits(n)},
-        nota="tasks com commit '<ID>: <estagio>' de todos os estagios que o Registro da nota tem",
+        sem_cobertura={n.id: estagios_sem_commit(n) for n in cob_base if not cobertura_commits(n)},
+        plan_herdado=sorted(n.id for n in plan_herdado),
+        maes_sem_commit_plan=sorted({m.id for n in plan_herdado for m in maes(vault, n) if not m.rotulos("plan")}),
+        nota="tasks com commit '<ID>: <estagio>' de todos os estagios que o Registro da nota tem; "
+             "fatia de epico herda o plan da nota-mae (mae sem commit de plan sai em maes_sem_commit_plan)",
     )
     por_estagio = {}
     for e in ORDEM_NOVA[1:]:
@@ -1020,21 +1091,29 @@ def calcular_mes(vault, mes, config, usar_gh, cache_pr, conf_tarefas):
         c1, [n.id for n in com_registro],
         regra="tem C1; ou tem pai: e cita um C<n> ou faz link para a nota-mae",
     )
-    pv = [n.id for n in com_registro if checar_prova(n.texto)]
-    g["D"]["prova_com_dado_real"] = percentual(pv, [n.id for n in com_registro])
+    pv = {n.id: checar_prova(n.texto, n.fm) for n in com_registro}
+    herdada = [n for n in com_registro if pv[n.id] == "herdada"]
+    g["D"]["prova_com_dado_real"] = percentual(
+        [i for i, v in pv.items() if v], [n.id for n in com_registro],
+        herdada=sorted(n.id for n in herdada),
+        maes_sem_prova=sorted({m.id for n in herdada for m in maes(vault, n) if not checar_prova(m.texto, m.fm)}),
+        regra="prova na secao; ou fatia de epico (pai:) cuja secao aponta para a nota-mae",
+    )
     linhas_ok = [n.id for n in com_registro if all(r["valida"] for r in n.registro.values())]
     invalidas = {n.id: sorted(e for e, r in n.registro.items() if not r["valida"]) for n in com_registro}
     invalidas = {k: v for k, v in invalidas.items() if v}
     g["D"]["registro_formato_valido"] = percentual(
         linhas_ok, [n.id for n in com_registro], estagios_invalidos=invalidas
     )
-    sem_motivo = {n.id: sum(r["skips_sem_motivo"] for r in n.registro.values()) for n in com_registro}
+    sem_motivo = {n.id: skips_sem_motivo_na_nota(n.texto, n.registro) for n in com_registro}
     total_skips = {n.id: sum(r["n_skips"] for r in n.registro.values()) for n in com_registro}
     com_motivo = [i for i in sem_motivo if sem_motivo[i] == 0]
     g["D"]["skips_com_motivo"] = percentual(
         com_motivo, [n.id for n in com_registro],
         skips_sem_motivo={k: v for k, v in sem_motivo.items() if v},
         total_skips=sum(total_skips.values()),
+        regra="skip do Registro sem motivo na linha nem no corpo da secao do estagio; conta por quantidade, "
+              "estagio a estagio: skips sem motivo na linha - marcas 'skip: <motivo>' na secao",
     )
     resultado["fluxo_novo"]["grupos"] = g
 
@@ -1115,7 +1194,7 @@ LINHAS_TABELA_NOVO = [
     ("D. Contrato valido (C1, ou fatia que cita C<n>/a mae)", lambda r: r["fluxo_novo"]["grupos"]["D"]["contrato_valido"]),
     ("D. Prova com dado real", lambda r: r["fluxo_novo"]["grupos"]["D"]["prova_com_dado_real"]),
     ("D. Registro em formato valido", lambda r: r["fluxo_novo"]["grupos"]["D"]["registro_formato_valido"]),
-    ("D. Skips com motivo", lambda r: r["fluxo_novo"]["grupos"]["D"]["skips_com_motivo"]),
+    ("D. Skips com motivo (na linha do Registro ou na secao do estagio)", lambda r: r["fluxo_novo"]["grupos"]["D"]["skips_com_motivo"]),
 ]
 LINHAS_TABELA_ANTIGO = [
     ("Tasks ativas", lambda r: r["fluxo_antigo"]["tasks"]),
@@ -1198,7 +1277,8 @@ def gerar_markdown(dados):
     out.append("")
     for titulo, linhas, nota in (
         ("Fluxo novo: mes x meses anteriores", LINHAS_TABELA_NOVO,
-         "Tasks com atividade no mes (commit do vault com o ID ou `concluida_em` no mes)."),
+         "Tasks com atividade no mes (commit do vault com o ID ou `concluida_em` no mes); epico, mapa e decisao "
+         "ficam fora, como no confianca.py. Fatia de epico herda da nota-mae o commit de plan e a Prova."),
         ("Fluxo antigo (linha de base): mes x meses anteriores", LINHAS_TABELA_ANTIGO,
          "Sem Registro: so o retrabalho (revisao repetida); horas e divergencias estao na tabela do confianca.py. "
          "Retrabalho: " + REGRA_REVISAO_ANTIGA + "."),
@@ -1254,6 +1334,13 @@ def gerar_markdown(dados):
         pr["estado"], ", ".join(pr["ids"]) or "-", ", ".join(pr["mergeados"]) or "-",
         ", ".join(pr["indisponivel"]) or "-", ", ".join(pr["fora_da_config"]) or "-",
         ", ".join(pr["ci_vermelho"]) or "-"))
+    cob, prova = g["B"]["cobertura_commits_estagio"], g["D"]["prova_com_dado_real"]
+    out.append("- Fora da conta do fluxo novo (epico, mapa, decisao): %s" % (
+        ", ".join(atual["fluxo_novo"]["fora_da_conta"]["ids"]) or "-"))
+    out.append("- Heranca da fatia: plan herdado da mae: %s; mae sem commit de plan: %s; prova herdada: %s; "
+               "mae sem prova: %s" % tuple(
+                   ", ".join(ids) or "-" for ids in (cob["plan_herdado"], cob["maes_sem_commit_plan"],
+                                                     prova["herdada"], prova["maes_sem_prova"])))
     out.append("")
     out.append("Detalhe completo (valores por ID): `metricas-%s.json`." % atual["mes"])
     out.append("")
@@ -1262,7 +1349,7 @@ def gerar_markdown(dados):
     return "\n".join(out)
 
 
-VERSAO = "1"
+VERSAO = "2"
 
 
 def main(argv=None):
@@ -1303,6 +1390,8 @@ def main(argv=None):
         "regras": {
             "n_minimo_percentual": N_MINIMO_PERCENTUAL,
             "notas_do_mes": "commit do vault com o ID no mes ou concluida_em no mes",
+            "fluxo_novo": "epico, mapa e decisao fora da conta; fatia de epico herda da nota-mae o commit de plan "
+                          "e a Prova; motivo do skip vale na linha do Registro ou na secao do estagio",
             "lgpd": "so IDs e numeros; nenhum texto de nota",
             "confianca": "indicadores marcados usam as definicoes do .scripts/confianca.py do vault; "
                          "recorte = concluidas pela concluida_em no mes",
